@@ -9,6 +9,9 @@ import Venue from "../components/venus";
 import Committie from "../components/commettie";
 import Deadlines from "../components/deadline"
 import Keynote from "../components/keynote"
+import Program from "../components/program"
+import PresentationTemplates from "../components/presentation-templates"
+import PresentationUpload from "../components/presentation-upload"
 
 
 
@@ -195,6 +198,9 @@ export default function Home() {
         <Homeslider />
         <Topics />
         <Keynote />
+        <Program />
+        <PresentationTemplates />
+        <PresentationUpload />
         <Slider photos={photos}/>
         <Committie />
         <Past />

@@ -49,6 +49,11 @@ export const links = [
         link: "/#keynote-speakers"
     },
     {
+        id: 10,
+        link_name: "Program",
+        link: "/#program",
+    },
+    {
         id: 4,
         link_name: "Committee",
         link: "/#committee"

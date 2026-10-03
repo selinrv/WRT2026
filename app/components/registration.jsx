@@ -11,7 +11,7 @@ export const categories = [
         price: "300€",
         earlybird: "250/300€",
         value: 300,
-        disabled: true,
+        disabled: false,
     },
     {
         label: "Regular",
@@ -19,7 +19,7 @@ export const categories = [
         price: "200€",
         earlybird: "250/300€",
         value: 200,
-        disabled: true,
+        disabled: false,
     },
     {
         label: "Young Professional",
@@ -27,7 +27,7 @@ export const categories = [
         price: "200€",
         earlybird: "175/200€",
         value: 202,
-        disabled: true,
+        disabled: false,
     },
     {
         label: "Student",
@@ -35,7 +35,7 @@ export const categories = [
         price: "50€",
         earlybird: "50€",
         value: 50,
-        disabled: true,
+        disabled: false,
     },
     {
         label: "Accompanying person / Visitor",
@@ -58,7 +58,7 @@ export const categories = [
         price: "100€",
         earlybird: "175/200€",
         value: 100,
-       disabled: true,
+       disabled: false,
     },
 ]
 
@@ -251,6 +251,8 @@ export default function RegistrationForm() {
     useEffect(() => {
         const price = searchParams.get("price");
         if (price) {
+            setSelected(price);
+
             const el = document.getElementById("registration-category");
             el?.scrollIntoView({ behavior: "smooth", block: "center" });
         }
@@ -310,16 +312,8 @@ export default function RegistrationForm() {
     // paper-specific fields are hidden for them just like for online viewing.
     const isVisitor = selectedCategory?.label === "Accompanying person / Visitor";
     const onlineRegistration = selectedCategory?.label === "Online";
-    const hidePaperFields = onlineViewing || isVisitor || isOnlineCategory;
 
-    useEffect(() => {
-        // A ?price= link picks the category; otherwise default to visitor.
-        const price = searchParams.get("price");
-        const found = (price && categories.find(c => String(c.value) === price))
-            || categories.find(c => c.label === 'Accompanying person / Visitor');
-        setSelected(found.value);
-        setSelectedText(found);
-    }, []);
+    const hidePaperFields = onlineViewing || isVisitor;
 
     return (
         <section id="registration" className="contact-section pt-150 pb-100 pt-md-50">
@@ -474,7 +468,7 @@ export default function RegistrationForm() {
                                         </div>
                                     </div>
                                     )}
-                                    {/*{isOnlineViewingEligible && (
+                                    {isOnlineViewingEligible && (
                                         <div className="col-md-12">
                                             <div className="single-form" style={{ display: "flex", alignItems: "center", minHeight: "56px" }}>
                                                 <label style={{ marginBottom: 0 }}>
@@ -486,7 +480,7 @@ export default function RegistrationForm() {
                                                 <input type="hidden" name="online_viewing" value={onlineViewing ? "yes" : "no"} />
                                             </div>
                                         </div>
-                                    )}*/}
+                                    )}
                                     {/* Registrations that don't submit a paper (online viewing or accompanying
                                     person / visitor) still need values for these NOT NULL columns, so send blank
                                     placeholders for the hidden fields. */}

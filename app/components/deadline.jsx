@@ -8,7 +8,7 @@ export default function Deadlines() {
         {
             id: 2,
             label: "Full paper submission",
-            date: "October 1, 2026"
+            date: "October 15, 2026"
         },
         {
             id: 3,
