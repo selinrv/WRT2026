@@ -38,11 +38,11 @@ export const links = [
         link_name: "Home",
         link: "/#home"
     },*/
-    {
+    /*{
         id: 2,
         link_name: "Topics",
         link: "/#about",
-    },
+    },*/
     {
         id: 3,
         link_name: "Speakers",
@@ -60,7 +60,7 @@ export const links = [
     },
     {
         id: 5,
-        link_name: "Papers",
+        link_name: "Past Papers",
         link: "/#past-papers",
     },
     {
@@ -72,11 +72,6 @@ export const links = [
         id: 7,
         link_name: "Venue",
         link: "/#venue-section",
-    },
-    {
-        id: 8,
-        link_name: "Registration",
-        link: "/#pricing",
     },
     {
         id: 9,

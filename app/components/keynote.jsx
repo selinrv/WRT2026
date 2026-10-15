@@ -149,6 +149,16 @@ export default function Keynote() {
                 'technical commibees in Europe and the Americas. He is currently the chairman of IIW\n' +
                 'Commission XVI — Polymer Joining and Adhesive Technology.',
         },
+        {
+            name: 'Prof. Yongbing Li',
+            organization: 'Director of Shanghai Key Laboratory of Digital Manufacturing for Thin-Walled Structures',
+            country: 'China',
+            flag: 'assets/img/flags/china.svg',
+            img: 'assets/img/ch.jpg',
+            title: 'Spot Joining Processes in Lightweight Thin-walled Structures Manufacturing',
+            abstract: 'The adoption of lightweight materials and structures in automotive body manufacturing serves as a critical strategy to improve the fuel efficiency of energy-saving vehicles. However, high-specific-strength and low-ductility lightweight metals, ultra-high-strength steel, high-stiffness profile structures, and their hybrid combinations pose significant challenges to conventional commercial riveting technologies. To solve these challenges, friction self-piercing riveting (F-SPR) process, which innovatively integrates riveting with friction stir welding processes, was proposed. This paper would elaborate on the basic principle, development history, and evolution of multiple variant process modes of the novel process. The superior joining performance of F-SPR will be demonstrated in joining cast aluminum, magnesium alloys, high-strength aluminum alloys, closed-cavity aluminum structures, aluminum-steel dissimilar structures, and metal-composite hybrid structures.',
+            bio: 'Prof. Yongbing Li is a Distinguished Professor at School of Mechanical Engineering, Shanghai Jiao Tong University (SJTU), and Director of Shanghai Key Laboratory of Digital Manufacturing for Thin-Walled Structures. He obtained his academic degrees from Xi\'an Jiaotong University and SJTU, with overseas research experience at the University of Michigan and Oak Ridge National Laboratory. Additionally, he serves as a Member of Standing Committee of Welding Branch of China Mechanical Engineering Society and an Associate Editor of Journal of Manufacturing Processes. His research focuses on advanced welding/joining processes and intelligent manufacturing, with a specific emphasis on aerospace, automotive, and rail transit industries.',
+        },
     ]
 
     const placeholderImg =

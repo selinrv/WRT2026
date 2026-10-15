@@ -3865,6 +3865,39 @@ p {
   }
 }
 
+/* hero subscribe form */
+.hero-subscribe-form {
+  margin-top: 30px;
+  max-width: 480px;
+}
+.hero-area .hero-content p.hero-subscribe-label {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+.hero-subscribe-row {
+  display: flex;
+  gap: 10px;
+}
+.hero-subscribe-turnstile {
+  margin-top: 10px;
+}
+.hero-subscribe-row .form-control {
+  flex: 1;
+  min-width: 0;
+}
+.hero-area .hero-content p.hero-subscribe-message {
+  font-size: 15px;
+  margin: 10px 0 0;
+}
+.hero-area .hero-content p.hero-subscribe-message.error {
+  color: #ffb3b3;
+}
+@media (max-width: 575px) {
+  .hero-subscribe-row {
+    flex-direction: column;
+  }
+}
+
 /* modal */
 .contact-us-button {
   margin-top: 40px;

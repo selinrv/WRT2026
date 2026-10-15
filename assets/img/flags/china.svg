@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 600" role="img" aria-label="Flag of China">
+  <defs>
+    <polygon id="star" points="0,-1 0.587785,0.809017 -0.951057,-0.309017 0.951057,-0.309017 -0.587785,0.809017" fill="#ffde00"/>
+  </defs>
+  <rect width="900" height="600" fill="#ee1c25"/>
+  <use xlink:href="#star" transform="translate(150,150) scale(90)"/>
+  <use xlink:href="#star" transform="translate(300,60) rotate(-120.964) scale(30)"/>
+  <use xlink:href="#star" transform="translate(360,120) rotate(-98.130) scale(30)"/>
+  <use xlink:href="#star" transform="translate(360,210) rotate(-74.055) scale(30)"/>
+  <use xlink:href="#star" transform="translate(300,270) rotate(-51.340) scale(30)"/>
+</svg>

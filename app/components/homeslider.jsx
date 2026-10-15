@@ -1,6 +1,6 @@
 import { Modal, Button, Form } from 'react-bootstrap';
 import { useState, useEffect, useRef } from "react";
-import { useActionData, useNavigation } from 'react-router-dom';
+import { useActionData, useNavigation, useRouteLoaderData } from 'react-router-dom';
 import { useSubmit } from "react-router";
 import { useFetcher } from 'react-router-dom';
 
@@ -14,6 +14,11 @@ export default function Homeslider() {
 
     const [error, setError]     = useState('');
     const fetcher = useFetcher();
+    const subscribeFetcher = useFetcher();
+    const { TURNSTILE_SITE_KEY } = useRouteLoaderData("root") ?? {};
+    const turnstileRef = useRef(null);
+    const turnstileWidgetId = useRef(null);
+    const [turnstileToken, setTurnstileToken] = useState("");
     console.log("fetcher", fetcher)
     const success      = fetcher.data?.success;
     const [formData, setFormData] = useState({
@@ -40,12 +45,48 @@ export default function Homeslider() {
         }
     }, [success]);
 
-    const handleClick = () => {
-        const element = document.getElementById('pricing');
-        if (element) {
-            element.scrollIntoView({ behavior: 'smooth' });
+    useEffect(() => {
+        if (!TURNSTILE_SITE_KEY) return;
+
+        const render = () => {
+            if (!turnstileRef.current || turnstileWidgetId.current !== null) return;
+            turnstileWidgetId.current = window.turnstile.render(turnstileRef.current, {
+                sitekey: TURNSTILE_SITE_KEY,
+                callback: (token) => setTurnstileToken(token),
+                "expired-callback": () => setTurnstileToken(""),
+                "error-callback": () => setTurnstileToken(""),
+            });
+        };
+
+        if (window.turnstile) {
+            render();
+        } else {
+            let script = document.getElementById("cf-turnstile-script");
+            if (!script) {
+                script = document.createElement("script");
+                script.id = "cf-turnstile-script";
+                script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+                script.async = true;
+                document.head.appendChild(script);
+            }
+            script.addEventListener("load", render);
         }
-    };
+
+        return () => {
+            if (turnstileWidgetId.current !== null) {
+                window.turnstile?.remove(turnstileWidgetId.current);
+                turnstileWidgetId.current = null;
+            }
+        };
+    }, [TURNSTILE_SITE_KEY]);
+
+    // Turnstile tokens are single-use, so issue a fresh one after every subscription attempt.
+    useEffect(() => {
+        if (subscribeFetcher.state === "idle" && subscribeFetcher.data && turnstileWidgetId.current !== null) {
+            window.turnstile?.reset(turnstileWidgetId.current);
+            setTurnstileToken("");
+        }
+    }, [subscribeFetcher.state, subscribeFetcher.data]);
 
 
     return (
@@ -57,18 +98,37 @@ export default function Homeslider() {
 
                             <h1>WRT <span>2026</span></h1>
                             <p>
-                                VIII International Conference on <br />Welding and Related Technologies
+                                Thank you for joining us!
                             </p>
-                            <p className="date">5-9 October 2026</p>
-                            <p className="date">Uzhhorod, Ukraine</p>
-                            <div className="hero-buttons-container">
-                                <Button className="contact-us-button" variant="primary" onClick={handleClick}>
-                                    Register Now!
-                                </Button>
-                                <Button className="contact-us-button" variant="primary" onClick={() => setShow(true)}>
-                                    Contact Us
-                                </Button>
-                            </div>
+                            <p>
+                                The VIII International Conference on Welding and Related Technologies
+                                took place on 5-9 October 2026 in Uzhhorod, Ukraine. We are grateful to
+                                all speakers, participants and partners who made WRT 2026 a success.
+                            </p>
+                            <p className="date">See you in 2028!</p>
+                            <subscribeFetcher.Form method="post" action="/subscribe" className="hero-subscribe-form">
+                                <p className="hero-subscribe-label">Subscribe to get news about WRT 2028</p>
+                                <div className="hero-subscribe-row">
+                                    <Form.Control
+                                        type="email"
+                                        name="email"
+                                        placeholder="Enter your email"
+                                        required
+                                        aria-label="Email address"
+                                    />
+                                    <Button type="submit" variant="primary"
+                                            disabled={subscribeFetcher.state !== 'idle' || !turnstileToken}>
+                                        {subscribeFetcher.state !== 'idle' ? 'Subscribing...' : 'Subscribe'}
+                                    </Button>
+                                </div>
+                                <div ref={turnstileRef} className="hero-subscribe-turnstile"></div>
+                                {subscribeFetcher.data?.success && (
+                                    <p className="hero-subscribe-message">Thank you! You are subscribed.</p>
+                                )}
+                                {subscribeFetcher.data?.error && (
+                                    <p className="hero-subscribe-message error">{subscribeFetcher.data.error}</p>
+                                )}
+                            </subscribeFetcher.Form>
                             <Modal show={show} onHide={() => setShow(false)} centered>
                                 <Modal.Header closeButton>
                                     <Modal.Title>Contact Form</Modal.Title>
@@ -128,11 +188,12 @@ export default function Homeslider() {
                     </div>
                     <div className="col-lg-6">
                         <div className="hero-img">
-                            <img src="assets/img/hero/hero-wrt.jpg" alt="" />
+                            <img src="/assets/img/new_hero.jpg" alt="WRT 2026 conference"
+                                 style={{width: '100%', height: 'auto', borderRadius: 12}} />
                         </div>
                     </div>
                 </div>
             </div>
-        </section>
+            </section>
     )
 }
