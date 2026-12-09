@@ -8,7 +8,7 @@ const STEPS = [
 ];
 
 const MAX_FILE_MB = 25;
-const MAX_PAGES = 6;
+const MAX_PAGES = 8;
 const ACCEPTED = [".doc", ".docx"];
 const LICENSE_ACCEPTED = [".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png"];
 
@@ -503,7 +503,7 @@ export default function PaperUpload() {
                                                         <span className="pu-dropzone__icon">⬆</span>
                                                         <strong>Drag &amp; drop your manuscript</strong>
                                                         <span>or click to browse — {ACCEPTED.join(", ")} up to {MAX_FILE_MB} MB</span>
-                                                        <span>Manuscript shouldn't exceed 6 pages</span>
+                                                        <span>Manuscript shouldn't exceed 8 pages</span>
                                                     </div>
                                                 )}
                                             </div>

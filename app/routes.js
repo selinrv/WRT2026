@@ -9,5 +9,6 @@ export default [index("routes/home.jsx"),
     route("paper-upload", "routes/paper-upload.jsx"),
     route("presentation-upload", "routes/presentation-upload.jsx"),
     route("ar", "routes/ar.jsx"),
-    route("admin", "routes/admin.jsx")
+    route("admin", "routes/admin.jsx"),
+    route("admin/export", "routes/admin-export.jsx")
 ];

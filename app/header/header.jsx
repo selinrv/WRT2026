@@ -19,7 +19,7 @@ export default function Header() {
                                 <a className="navbar-brand" href="/">
                                     <img src="assets/img/logo/logo.jpg" className="main-image-logo"/>
                                 </a>
-                                <button className="navbar-toggler" type="button" data-bs-toggle="collapse"
+                                <button className={`navbar-toggler ${open ? "active" : ""}`} type="button" data-bs-toggle="collapse"
                                         data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
                                         aria-expanded={open} aria-label="Toggle navigation"
                                         onClick={() => setOpen(v => !v)} >
@@ -33,8 +33,8 @@ export default function Header() {
                                     id="navbarSupportedContent">
                                     <ul id="nav" className="navbar-nav ms-auto">
                                         {links.map((link) => (
-                                            <li className="nav-item">
-                                                    <Link className="page-scroll" to={link.link}>{link.link_name}</Link>
+                                            <li className="nav-item" key={link.link}>
+                                                    <Link className="page-scroll" to={link.link} onClick={() => setOpen(false)}>{link.link_name}</Link>
                                                 </li>
 
                                         ))}

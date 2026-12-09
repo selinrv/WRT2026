@@ -32,11 +32,6 @@ export const links = () => [
     rel: "stylesheet",
     href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
   },
-  {
-    rel: "preload",
-    as: "script",
-    href: "../assets/js/main.js"
-  },
   { rel: "icon", type: "image/ico", href: "assets/img/favicon.ico" }
 ];
 
@@ -68,7 +63,6 @@ export function Layout({ children }) {
       <link rel="canonical" href="https://wrt2026.com.ua/"/>
       <Meta/>
       <Links/>
-      <script src={"../assets/js/main.js"}></script>
       <script
           dangerouslySetInnerHTML={{
             __html: `

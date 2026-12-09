@@ -2,18 +2,12 @@ import Homeslider from "../components/homeslider";
 import Topics from "../components/topics";
 import Slider from "../components/slider";
 import Past from "../components/pastconference";
-import RegistrationForm from "../components/registration";
 import PaperUploadCta from "../components/paper-cta";
-import Tickets from "../components/tickets";
 import Venue from "../components/venus";
 import Committie from "../components/commettie";
 import Deadlines from "../components/deadline"
 import Keynote from "../components/keynote"
 import Program from "../components/program"
-import PresentationTemplates from "../components/presentation-templates"
-import PresentationUpload from "../components/presentation-upload"
-
-
 
 export function meta() {
   return [

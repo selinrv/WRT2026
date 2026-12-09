@@ -5,6 +5,7 @@ import { Form, useLoaderData, useActionData, useNavigation, useFetcher } from "r
 // assets/ isn't under public/, so a raw href would 404.
 import adminStylesHref from "../../assets/css/admin.css?url";
 import { PAPER_STATUSES, isValidPaperStatus, statusTone } from "../data/paper-status.js";
+import { filterPapers } from "../data/paper-search.js";
 
 export const links = () => [
     { rel: "stylesheet", href: adminStylesHref },
@@ -193,15 +194,14 @@ function AdminLogin() {
 function PapersDashboard({ admin, papers }) {
     const [query, setQuery] = useState("");
 
-    const filtered = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        if (!q) return papers;
-        return papers.filter((p) =>
-            [p.paper_title, p.author, p.email, p.co_authors, p.organization, p.status, p.notes]
-                .filter(Boolean)
-                .some((field) => field.toLowerCase().includes(q))
-        );
-    }, [papers, query]);
+    const filtered = useMemo(() => filterPapers(papers, query), [papers, query]);
+
+    // The export re-runs the same filter on the server, so it holds exactly the
+    // rows on screen.
+    const isFiltered = query.trim() !== "";
+    const exportHref = isFiltered
+        ? `/admin/export?${new URLSearchParams({ q: query.trim() })}`
+        : "/admin/export";
 
     return (
         <section className="admin-section pt-150 pb-100">
@@ -214,12 +214,21 @@ function PapersDashboard({ admin, papers }) {
                             <strong>{admin.email}</strong>
                         </p>
                     </div>
-                    <Form method="post">
-                        <input type="hidden" name="intent" value="logout" />
-                        <button type="submit" className="admin-logout">
-                            Log out
-                        </button>
-                    </Form>
+                    <div className="admin-bar__actions">
+                        {filtered.length > 0 && (
+                            // A plain <a>, not <Link>: this is a file download,
+                            // not a client-side navigation.
+                            <a href={exportHref} className="admin-logout admin-export" download>
+                                {isFiltered ? `Export ${filtered.length} to Excel` : "Export to Excel"}
+                            </a>
+                        )}
+                        <Form method="post">
+                            <input type="hidden" name="intent" value="logout" />
+                            <button type="submit" className="admin-logout">
+                                Log out
+                            </button>
+                        </Form>
+                    </div>
                 </div>
 
                 {papers.length > 0 && (
