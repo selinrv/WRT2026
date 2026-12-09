@@ -64,6 +64,19 @@ header .navbar-nav {
     color: #1c63ff;
 }
 
+.admin-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.admin-export {
+    display: inline-block;
+    text-decoration: none;
+    line-height: normal;
+}
+
 .admin-search {
     width: 100%;
     background: #fff;
