@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Form, useLoaderData, useActionData, useNavigation, useFetcher } from "react-router";
 
 // ?url hands the file to Vite so it gets hashed and emitted into the build —
@@ -25,7 +25,13 @@ export async function loader({ request }) {
     const admin = await getAdminFromSession(request);
     if (!admin) return { admin: null, papers: [] };
 
-    return { admin, papers: await listPapers() };
+    const { listReviewsByPaper } = await import("../data/reviews.server");
+    const [papers, reviews] = await Promise.all([listPapers(), listReviewsByPaper()]);
+
+    return {
+        admin,
+        papers: papers.map((paper) => ({ ...paper, reviews: reviews.get(paper.id) ?? [] })),
+    };
 }
 
 export async function action({ request }) {
@@ -39,10 +45,56 @@ export async function action({ request }) {
         deletePaper,
         updatePaperStatus,
         updatePaperNotes,
+        paperExists,
     } = await import("../data/admin.server");
 
     if (intent === "logout") {
         return logoutAdmin(request);
+    }
+
+    if (intent === "upload-review") {
+        await requireAdmin(request);
+
+        const paperId = Number(formData.get("paperId"));
+        if (!Number.isInteger(paperId) || paperId <= 0) {
+            return { error: "Invalid paper id." };
+        }
+        if (!(await paperExists(paperId))) {
+            return { error: "That paper no longer exists." };
+        }
+
+        const { readReviewUpload, saveReview } = await import("../data/reviews.server");
+        const upload = await readReviewUpload(formData.get("review"));
+        if (upload.error) {
+            return { error: upload.error };
+        }
+
+        try {
+            const saved = await saveReview(paperId, upload.buffer);
+            return { reviewSavedId: paperId, reviewFilename: saved.filename };
+        } catch (error) {
+            console.log("Review save error:", error);
+            return { error: "We couldn't save the review. Please try again." };
+        }
+    }
+
+    if (intent === "delete-review") {
+        await requireAdmin(request);
+
+        const paperId = Number(formData.get("paperId"));
+        const number = Number(formData.get("number"));
+        if (!Number.isInteger(paperId) || paperId <= 0 || !Number.isInteger(number) || number <= 0) {
+            return { error: "Invalid review." };
+        }
+
+        const { deleteReview } = await import("../data/reviews.server");
+        try {
+            const deleted = await deleteReview(paperId, number);
+            return deleted ? { reviewDeleted: { paperId, number } } : { error: "That review was already deleted." };
+        } catch (error) {
+            console.log("Review delete error:", error);
+            return { error: "We couldn't delete the review. Please try again." };
+        }
     }
 
     if (intent === "update-notes") {
@@ -79,15 +131,20 @@ export async function action({ request }) {
 
         // The new status is already saved. A mail failure must not undo it —
         // report it back so the admin knows the author wasn't told.
+        let email;
         try {
             const { sendPaperStatusEmail } = await import("../data/email.server");
-            await sendPaperStatusEmail(updated);
+            email = await sendPaperStatusEmail(updated);
         } catch (error) {
             console.log("Paper status email error:", error);
             return { updatedId: updated.id, emailFailed: true };
         }
 
-        return { updatedId: updated.id };
+        return {
+            updatedId: updated.id,
+            attachedReview: email.attachment,
+            reviewMissing: email.attachmentMissing,
+        };
     }
 
     if (intent === "delete") {
@@ -205,7 +262,7 @@ function PapersDashboard({ admin, papers }) {
 
     return (
         <section className="admin-section pt-150 pb-100">
-            <div className="container">
+            <div className="container-fluid">
                 <div className="admin-bar">
                     <div>
                         <h3 className="admin-bar__title">Uploaded Papers</h3>
@@ -284,6 +341,7 @@ function PapersDashboard({ admin, papers }) {
                                             <StatusSelect paper={paper} />
                                         </td>
                                         <td className="admin-td-notes">
+                                            <ReviewFiles paper={paper} />
                                             <NotesCell paper={paper} />
                                         </td>
                                         <td className="admin-td-date">{formatDate(paper.createdAt)}</td>
@@ -308,6 +366,159 @@ function PapersDashboard({ admin, papers }) {
                 )}
             </div>
         </section>
+    );
+}
+
+// Mirrors MAX_REVIEW_BYTES in reviews.server.js, which is what actually enforces
+// it. Checking here too stops an oversized file before it's sent at all.
+const MAX_REVIEW_BYTES = 25 * 1024 * 1024;
+const DOCX_ACCEPT = ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+// Like the status dropdown, this saves the moment the admin picks a file. The
+// server names it <id>_review_<n>.docx with the next free number.
+function ReviewFiles({ paper }) {
+    const fetcher = useFetcher();
+    const [tooLarge, setTooLarge] = useState(false);
+    const isUploading = fetcher.state !== "idle";
+    const inputId = `review-upload-${paper.id}`;
+
+    function handleChange(event) {
+        const input = event.currentTarget;
+        const file = input.files?.[0];
+        if (!file) return;
+
+        setTooLarge(file.size > MAX_REVIEW_BYTES);
+        if (file.size <= MAX_REVIEW_BYTES) {
+            fetcher.submit(new FormData(input.form), { method: "post", encType: "multipart/form-data" });
+        }
+        // Clear it, or picking the same file again wouldn't fire onChange.
+        input.value = "";
+    }
+
+    const error = tooLarge ? "File is too large (max 25 MB)." : fetcher.data?.error;
+    const justUploaded = !isUploading && !tooLarge && fetcher.data?.reviewSavedId === paper.id;
+
+    // The list sits outside the upload form because each row holds its own
+    // delete form, and forms can't nest.
+    return (
+        <div className="admin-reviews">
+            <fetcher.Form method="post" encType="multipart/form-data" className="admin-reviews__bar">
+                <input type="hidden" name="intent" value="upload-review" />
+                <input type="hidden" name="paperId" value={paper.id} />
+                <input
+                    id={inputId}
+                    type="file"
+                    name="review"
+                    accept={DOCX_ACCEPT}
+                    className="admin-reviews__input"
+                    disabled={isUploading}
+                    onChange={handleChange}
+                />
+                <label htmlFor={inputId} className="admin-reviews__button">
+                    {isUploading ? "Uploading…" : "Upload review"}
+                </label>
+                {justUploaded && <span className="admin-notes-saved">Uploaded</span>}
+            </fetcher.Form>
+
+            {paper.reviews.length > 0 && (
+                <ul className="admin-reviews__list">
+                    {paper.reviews.map((review) => (
+                        <li key={review.number}>
+                            {/* A plain <a>: the route answers with a file download. */}
+                            <a href={`/admin/reviews/${paper.id}/${review.number}`}>Review {review.number}</a>
+                            <span className="admin-reviews__date">{formatDate(review.uploadedAt)}</span>
+                            <DeleteReviewButton paper={paper} review={review} />
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {error && <p className="admin-row-error">{error}</p>}
+        </div>
+    );
+}
+
+// Deleting removes the file from the server for good, so it asks first in a
+// modal. A native <dialog> traps focus, closes on Esc and renders above the
+// table's scroll container.
+function DeleteReviewButton({ paper, review }) {
+    const fetcher = useFetcher();
+    const dialogRef = useRef(null);
+    const cancelRef = useRef(null);
+    const isDeleting = fetcher.state !== "idle";
+    const filename = `${paper.id}_review_${review.number}.docx`;
+
+    // On success the loader drops this review and the row unmounts, which
+    // closes the dialog. This covers the case where it doesn't.
+    useEffect(() => {
+        if (fetcher.state === "idle" && fetcher.data?.reviewDeleted) dialogRef.current?.close();
+    }, [fetcher.state, fetcher.data]);
+
+    function open() {
+        dialogRef.current?.showModal();
+        // Start on Cancel, so a stray Enter can't confirm the delete.
+        cancelRef.current?.focus();
+    }
+
+    function close() {
+        if (!isDeleting) dialogRef.current?.close();
+    }
+
+    return (
+        <>
+            <button
+                type="button"
+                className="admin-reviews__delete"
+                onClick={open}
+                aria-label={`Delete review ${review.number}`}
+            >
+                Delete
+            </button>
+
+            <dialog
+                ref={dialogRef}
+                className="admin-dialog"
+                aria-labelledby={`delete-review-title-${paper.id}-${review.number}`}
+                // Esc fires "cancel"; don't let it close the dialog mid-request.
+                onCancel={(event) => isDeleting && event.preventDefault()}
+                // The dialog has no padding, so a click that lands on the
+                // dialog itself is a click on the backdrop.
+                onClick={(event) => event.target === dialogRef.current && close()}
+            >
+                <fetcher.Form method="post" className="admin-dialog__body">
+                    <input type="hidden" name="intent" value="delete-review" />
+                    <input type="hidden" name="paperId" value={paper.id} />
+                    <input type="hidden" name="number" value={review.number} />
+
+                    <h4 id={`delete-review-title-${paper.id}-${review.number}`} className="admin-dialog__title">
+                        Delete review {review.number}?
+                    </h4>
+                    <p>
+                        This removes review {review.number} from paper #{paper.id}{" "}
+                        <strong>{paper.paper_title}</strong> and permanently deletes the file{" "}
+                        <code>{filename}</code> from the server.
+                    </p>
+                    <p className="admin-dialog__warning">This can't be undone.</p>
+
+                    {fetcher.data?.error && <p className="admin-row-error">{fetcher.data.error}</p>}
+
+                    <div className="admin-dialog__actions">
+                        <button
+                            ref={cancelRef}
+                            type="button"
+                            className="admin-cancel"
+                            onClick={close}
+                            disabled={isDeleting}
+                        >
+                            Cancel
+                        </button>
+                        <button type="submit" className="admin-delete admin-delete--confirm" disabled={isDeleting}>
+                            {isDeleting ? "Deleting…" : "Delete review"}
+                        </button>
+                    </div>
+                </fetcher.Form>
+            </dialog>
+        </>
     );
 }
 
@@ -400,6 +611,14 @@ function StatusSelect({ paper }) {
             {fetcher.data?.error && <p className="admin-row-error">{fetcher.data.error}</p>}
             {fetcher.data?.emailFailed && (
                 <p className="admin-row-warning">Status saved, but the author could not be emailed.</p>
+            )}
+            {!isSaving && fetcher.data?.attachedReview && (
+                <p className="admin-row-info">Emailed the author with {fetcher.data.attachedReview} attached.</p>
+            )}
+            {!isSaving && fetcher.data?.reviewMissing && (
+                <p className="admin-row-warning">
+                    Emailed the author without a review file: none is uploaded for this paper.
+                </p>
             )}
         </fetcher.Form>
     );

@@ -13,5 +13,12 @@ export default defineConfig({
       host: "wrt2026.com.ua",
       port: 3001,
     },
+    fs: {
+      // The dev server hands out any file under the project root, so without
+      // this /uploads/reviews/<id>_review_1.docx would download for anyone,
+      // skipping the admin check in /admin/reviews/:paperId/:number.
+      // Setting deny replaces Vite's defaults, so the first four repeat them.
+      deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/uploads/reviews/**"],
+    },
   },
 });

@@ -92,6 +92,11 @@ export async function listPapers() {
     });
 }
 
+export async function paperExists(id) {
+    const paper = await prisma.paper.findUnique({ where: { id }, select: { id: true } });
+    return paper !== null;
+}
+
 // Moves a paper to a new review state.
 export async function updatePaperStatus(id, status) {
     if (!isValidPaperStatus(status)) {

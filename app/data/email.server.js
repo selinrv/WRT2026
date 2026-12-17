@@ -1,6 +1,7 @@
 import { TransactionalEmailsApi, SendSmtpEmail } from "@getbrevo/brevo";
 import { PrismaClient } from '@prisma/client';
 import { PAPER_STATUSES } from "./paper-status.js";
+import { latestReview } from "./reviews.server.js";
 const prisma = new PrismaClient();
 
 function escapeHtml(value) {
@@ -139,7 +140,9 @@ const STATUS_EMAILS = {
 
     [STATUS_CORRECTIONS]: {
         subject: "Your WRT2026 paper requires corrections",
-        body: (paper) => `
+        // The newest review uploaded in the admin panel goes out with this one.
+        attachLatestReview: true,
+        body: (paper, { attachment }) => `
             <p>Dear ${escapeHtml(paper.author)},</p>
             <p>Your WRT2026 manuscript requires corrections before the review can continue.</p>
             ${paper.notes
@@ -147,7 +150,13 @@ const STATUS_EMAILS = {
                    <div style="background:#fff8eb;border-left:3px solid #f5b544;border-radius:4px;padding:14px 18px;color:#4b3a17;">
                        ${escapeMultiline(paper.notes)}
                    </div>`
-                : `<p>Our office will contact you shortly with the details.</p>`}
+                : ""}
+            ${attachment
+                ? `<p>The reviewers' report is attached to this email (<strong>${escapeHtml(attachment)}</strong>).</p>`
+                : ""}
+            ${!paper.notes && !attachment
+                ? `<p>Our office will contact you shortly with the details.</p>`
+                : ""}
             <p>Please send the corrected manuscript to
                <a href="mailto:office@wrt2026.com.ua" style="color:#1c63ff;">office@wrt2026.com.ua</a>,
                or reply to this email if you have any questions.</p>
@@ -187,19 +196,28 @@ function statusEmailHtml(paper, body) {
 
 // Emails the main (submitting) author that their paper changed state. The
 // caller is expected to have saved the new status already — this only notifies.
+//
+// Returns { sent, attachment, attachmentMissing }: attachment is the review
+// file that went out with the email, and attachmentMissing is true when this
+// status should carry a review but none has been uploaded yet.
 export async function sendPaperStatusEmail(paper) {
     const template = STATUS_EMAILS[paper.status];
     if (!template) {
         console.log(`No status email configured for "${paper.status}" — skipping notification.`);
-        return false;
+        return { sent: false, attachment: null, attachmentMissing: false };
     }
 
     if (!paper.email) {
         console.warn(`Paper ${paper.id} has no author email — skipping status notification.`);
-        return false;
+        return { sent: false, attachment: null, attachmentMissing: false };
     }
 
     try {
+        // An unreadable review file throws here, so the send fails loudly
+        // rather than going out with a body that promises an attachment.
+        const review = template.attachLatestReview ? await latestReview(paper.id) : null;
+        const attachment = review?.filename ?? null;
+
         const emailAPI = new TransactionalEmailsApi();
         emailAPI.authentications.apiKey.apiKey = process.env.SEND_IN_BLUE ?? null;
 
@@ -208,11 +226,21 @@ export async function sendPaperStatusEmail(paper) {
         message.sender = { name: "WRT2026 Office", email: "office@wrt2026.com.ua" };
         message.to = [{ email: paper.email, name: paper.author }];
         message.replyTo = { name: "WRT2026 Office", email: "office@wrt2026.com.ua" };
-        message.htmlContent = statusEmailHtml(paper, template.body(paper));
+        message.htmlContent = statusEmailHtml(paper, template.body(paper, { attachment }));
+        if (review) {
+            message.attachment = [{ content: review.content.toString("base64"), name: review.filename }];
+        }
 
         const res = await emailAPI.sendTransacEmail(message);
-        console.log(`Status email sent to ${paper.email} for paper ${paper.id}:`, JSON.stringify(res.body ?? res));
-        return true;
+        console.log(
+            `Status email sent to ${paper.email} for paper ${paper.id}${attachment ? ` with ${attachment}` : ""}:`,
+            JSON.stringify(res.body ?? res)
+        );
+        return {
+            sent: true,
+            attachment,
+            attachmentMissing: Boolean(template.attachLatestReview && !review),
+        };
     } catch (error) {
         console.error(`Error sending status email for paper ${paper.id}:`, error);
         throw error;

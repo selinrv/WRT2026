@@ -264,6 +264,102 @@ header .navbar-nav {
     margin: 0;
 }
 
+/* ---- review files (above the notes box) ---- */
+
+.admin-reviews {
+    position: relative;
+    margin: 0 0 10px;
+}
+
+.admin-reviews__bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+/* Hidden but still focusable, so the label below works from the keyboard. */
+.admin-reviews__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+.admin-reviews__button {
+    display: inline-block;
+    margin: 0;
+    background: #fff;
+    border: 1px solid #dfe4ec;
+    color: #1c63ff;
+    border-radius: 9px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-reviews__button:hover,
+.admin-reviews__input:focus-visible + .admin-reviews__button {
+    border-color: #1c63ff;
+    box-shadow: 0 0 0 3px rgba(28, 99, 255, 0.15);
+}
+
+.admin-reviews__input:disabled + .admin-reviews__button {
+    opacity: 0.6;
+    cursor: progress;
+    box-shadow: none;
+}
+
+.admin-reviews__list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    font-size: 13px;
+}
+
+.admin-reviews__list li {
+    display: flex;
+    align-items: baseline;
+}
+
+.admin-reviews__list li + li {
+    margin-top: 2px;
+}
+
+.admin-reviews__delete {
+    margin-left: auto;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    padding: 2px 6px;
+    color: #9aa3b2;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-reviews__delete:hover,
+.admin-reviews__delete:focus-visible {
+    color: #dc2626;
+    background: #fdf0f0;
+}
+
+.admin-reviews__list a {
+    color: #1c63ff;
+    font-weight: 600;
+}
+
+.admin-reviews__date {
+    color: #9aa3b2;
+    font-size: 12.5px;
+    margin-left: 8px;
+}
+
 .admin-notes {
     width: 100%;
     min-width: 260px;
@@ -322,6 +418,12 @@ header .navbar-nav {
     color: #067647;
     font-size: 12.5px;
     font-weight: 600;
+}
+
+.admin-row-info {
+    color: #067647;
+    font-size: 12.5px;
+    margin: 6px 0 0;
 }
 
 .admin-row-warning {
@@ -410,6 +512,77 @@ header .navbar-nav {
     align-items: center;
     justify-content: flex-end;
     gap: 6px;
+}
+
+/* ---- confirmation modal ---- */
+
+/* The dialog sits inside a table cell in the DOM, so reset what it would
+   otherwise inherit from there. margin: auto is what centers a modal dialog;
+   the theme's global margin reset would otherwise pin it to the top-left. */
+.admin-dialog {
+    width: min(440px, calc(100vw - 32px));
+    margin: auto;
+    padding: 0;
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    color: #374151;
+    font-size: 14px;
+    line-height: 1.55;
+    text-align: left;
+    white-space: normal;
+}
+
+.admin-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+}
+
+.admin-dialog__body {
+    margin: 0;
+    padding: 24px;
+}
+
+.admin-dialog__title {
+    margin: 0 0 10px;
+    color: #1f2937;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.admin-dialog p {
+    margin: 0 0 8px;
+}
+
+.admin-dialog code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: #f3f5f9;
+    color: #1f2937;
+    font-size: 13px;
+    word-break: break-all;
+}
+
+.admin-dialog__warning {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.admin-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.admin-dialog__actions .admin-cancel {
+    padding: 8px 12px;
+    border-radius: 9px;
+}
+
+.admin-dialog__actions button:disabled {
+    opacity: 0.6;
+    cursor: progress;
 }
 
 .admin-deleting {
